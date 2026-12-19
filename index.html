@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>映画試写会 お支払い</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#110e0c;--panel:#1c1815;--line:#3a332c;--ink:#f4eee6;--mute:#b3a898;--gold:#e0b65c;--red:#a8231c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP","Hiragino Sans",sans-serif;overflow-x:clip}
+.test{background:#ffd54a;color:#111;text-align:center;font-weight:700;padding:8px 12px;font-size:14px}
+header{background:linear-gradient(180deg,var(--red),#5e130f 70%,var(--bg));padding:40px 20px 56px;text-align:center}
+header svg{width:72px;height:auto;margin-bottom:10px}
+h1{font-family:"Shippori Mincho",serif;font-weight:800;font-size:clamp(30px,8vw,46px);line-height:1.1;margin:0}
+header p{margin:10px auto 0;max-width:32em;color:#f1d9cf}
+main{max-width:560px;margin:-28px auto 0;padding:0 16px 40px;display:grid;gap:14px}
+a.plan{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;min-height:44px}
+a.plan:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a.plan.main{border:2px solid var(--gold)}
+h2{font-family:"Shippori Mincho",serif;font-size:24px;margin:0}
+.price{font-size:26px;font-weight:700;text-align:right;white-space:nowrap}
+.price small{font-size:13px;color:var(--mute);font-weight:400;margin-right:4px}
+.note{grid-column:1/-1;color:var(--mute);font-size:14px;margin:0}
+.cta{grid-column:1/-1;margin-top:10px;background:var(--gold);color:#1a140c;font-weight:700;text-align:center;border-radius:10px;padding:12px}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
+</style>
+</head>
+<body>
+
+<header>
+<svg viewBox="0 0 80 60" aria-hidden="true"><rect x="2" y="10" width="76" height="46" rx="4" fill="none" stroke="#f4eee6" stroke-width="3"/><path d="M8 2l12 8M24 2l12 8M40 2l12 8M56 2l12 8" stroke="#f4eee6" stroke-width="3"/><path d="M33 23v20l17-10z" fill="#e0b65c"/></svg>
+<h1>映画試写会</h1>
+<p>ご来場ありがとうございます。<br>お支払いの種類をお選びください。</p>
+</header>
+<main>
+<a class="plan" href="https://buy.stripe.com/3cI4gz5LR0ZP79B3HJf3a0f">
+<h2>鑑賞代</h2><div class="price">¥2,000</div>
+<p class="note">試写会の鑑賞代です</p><div class="cta">鑑賞代を支払う</div></a>
+<a class="plan main" href="https://buy.stripe.com/eVq28r2zFbEt0Ld1zBf3a0g">
+<h2>応援代</h2><div class="price"><small>一口</small>¥10,000</div>
+<p class="note">1〜99口まで、次の画面で口数を選べます</p><div class="cta">応援する</div></a>
+<a class="plan" href="https://buy.stripe.com/7sY28reinfUJ65xdijf3a0h">
+<h2>超応援代</h2><div class="price">金額自由</div>
+<p class="note">お気持ちの金額を次の画面でご記入ください</p><div class="cta">超応援する</div></a>
+</main>
+<footer>お支払いは Stripe の安全な決済画面で行われます（クレジットカード・Apple Pay など）。<br>完了画面が表示されたらお手続き完了です。</footer>
+</body>
+</html>
