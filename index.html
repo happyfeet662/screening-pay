@@ -55,6 +55,9 @@ label.l small{font-weight:400;color:var(--mute);margin-left:6px}
 .payhead{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 10px}
 .payhead b{font-size:20px}
 .done{text-align:center;padding:36px 20px}
+.evsub{margin:0 auto 6px;color:#f1d9cf;font-size:15px;letter-spacing:.04em}
+#evOpts .opt{text-align:left;padding:10px 14px;line-height:1.4}
+#evOpts .opt small{display:block;font-weight:400;opacity:.8}
 .done svg{width:64px}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
 [hidden]{display:none!important}
@@ -64,11 +67,19 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
 <div class="test" id="testbar" hidden>テストモード：実際の請求は発生しません</div>
 <header>
 <svg viewBox="0 0 80 60" aria-hidden="true"><rect x="2" y="10" width="76" height="46" rx="4" fill="none" stroke="#f4eee6" stroke-width="3"/><path d="M8 2l12 8M24 2l12 8M40 2l12 8M56 2l12 8" stroke="#f4eee6" stroke-width="3"/><path d="M33 23v20l17-10z" fill="#e0b65c"/></svg>
-<h1 id="film">映画試写会</h1>
+<p class="evsub" id="evsub"></p>
+<h1 id="film">ご感想とご支援</h1>
 <p>本日はご来場ありがとうございました。<br>ご感想をお聞かせください（4問・タップだけで答えられます）。</p>
 </header>
 
+<main id="closed" hidden>
+  <section class="card done"><h2>ただいま受付をしていません</h2><p class="hint">受付が始まるまで、少々お待ちください。</p></section>
+</main>
 <main id="form">
+  <section class="card" id="evCard" hidden>
+    <h2>どの上映会のご感想ですか？</h2>
+    <div class="opts" id="evOpts"></div>
+  </section>
   <section class="card">
     <h2>ご感想</h2>
     <div class="qb">
@@ -146,12 +157,12 @@ const $ = id => document.getElementById(id);
 const yen = n => '¥' + Number(n).toLocaleString('ja-JP');
 const toInt = s => parseInt(String(s).replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0)).replace(/[^\d]/g, ''), 10);
 const PLAN_NAME = { ticket: '鑑賞代', support: '応援', super: '超応援', none: '気持ちで超応援' };
-const ans = {}; let plan = null, stripe = null, checkout = null, sessionId = null, paidAmount = 0, busy = false;
+const ans = {}; let eventId = null, events = [], plan = null, stripe = null, checkout = null, sessionId = null, paidAmount = 0, busy = false;
 
 document.querySelectorAll('.opts.g5').forEach(g => {
   g.innerHTML = [1, 2, 3, 4, 5].map(v => `<button class="opt" type="button" data-v="${v}" aria-pressed="false">${v}</button>`).join('');
 });
-document.querySelectorAll('.opts').forEach(g => g.addEventListener('click', e => {
+document.querySelectorAll('.opts[data-q]').forEach(g => g.addEventListener('click', e => {
   const b = e.target.closest('.opt'); if (!b) return;
   g.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', x === b));
   ans[g.dataset.q] = b.dataset.v;
@@ -173,7 +184,8 @@ function changed() {
   const a = amountNow();
   $('qtyTotal').textContent = yen(10000 * Math.min(99, Math.max(1, toInt($('qty').value) || 1)));
   let need = '';
-  if (missing) need = `ご感想があと${missing}問です`;
+  if (!eventId) need = '上映会をお選びください';
+  else if (missing) need = `ご感想があと${missing}問です`;
   else if (!plan) need = 'ご支援についてお選びください（「気持ちで超応援」ならお支払いなしです）';
   else if (plan === 'super' && !a) need = '金額をご記入ください（1,000円〜1,000,000円）';
   $('need').textContent = need;
@@ -205,7 +217,7 @@ function finish(msg, hint) {
 $('go').onclick = async () => {
   busy = true; changed(); $('go').textContent = '送信しています…';
   try {
-    const body = { ...ans, plan, name: $('name').value.trim(), quantity: toInt($('qty').value) || 1, amount: toInt($('amount').value) || 0 };
+    const body = { ...ans, event: eventId, plan, name: $('name').value.trim(), quantity: toInt($('qty').value) || 1, amount: toInt($('amount').value) || 0 };
     const res = await fetch(API + '/api/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'エラーが起きました。');
@@ -239,10 +251,28 @@ async function onComplete() {
   fetch(API + '/api/confirm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId }) }).catch(() => {});
 }
 
-fetch(API + '/api/config').then(r => r.json()).then(c => {
-  if (c.film) { $('film').textContent = c.film; document.title = `${c.film} ご感想とご支援`; }
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function setEvent(e) {
+  eventId = e.id;
+  $('film').textContent = e.film;
+  const [, m, d] = e.date.split('-');
+  $('evsub').textContent = `${+m}/${+d}  ${e.title}`;
+  document.title = `${e.film} ${e.title} ご感想とご支援`;
+  changed();
+}
+fetch(API + '/api/config', { cache: 'no-store' }).then(r => r.json()).then(c => {
   $('testbar').hidden = !String(c.publishableKey).startsWith('pk_test');
-}).catch(() => {});
+  events = c.events || [];
+  if (!events.length) { $('form').hidden = true; $('closed').hidden = false; return; }
+  if (events.length === 1) return setEvent(events[0]);
+  $('evCard').hidden = false;
+  $('evOpts').innerHTML = events.map((e, i) => { const [, m, d] = e.date.split('-'); return `<button class="opt" type="button" data-i="${i}" aria-pressed="false">${esc(`${+m}/${+d}「${e.film}」`)}<small>${esc(e.title)}</small></button>`; }).join('');
+  $('evOpts').addEventListener('click', ev => {
+    const b = ev.target.closest('.opt'); if (!b) return;
+    $('evOpts').querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', x === b));
+    setEvent(events[+b.dataset.i]);
+  });
+}).catch(() => { $('err').textContent = '通信に失敗しました。ページを読み込み直してください。'; $('err').hidden = false; });
 changed();
 }
 </script>
