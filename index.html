@@ -40,6 +40,8 @@ h2{font-family:"Shippori Mincho",serif;font-size:22px;margin:0 0 6px}
 .extra{margin:-2px 0 12px;padding:14px;border-radius:10px;background:#15120f;border:1px solid var(--line)}
 .qty{display:flex;align-items:center;gap:8px}
 .mini{width:48px;height:48px;border-radius:10px;border:1px solid var(--line);background:#25201b;color:var(--ink);font-size:22px;cursor:pointer}
+textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:#25201b;color:var(--ink);font:inherit;font-size:16px;line-height:1.6;padding:10px 12px;resize:vertical;display:block}
+label.q{display:block}.opt-tag{font-size:12px;font-weight:400;opacity:.7;margin-left:8px}
 input[type=text],input[type=number]{height:48px;border-radius:10px;border:1px solid var(--line);background:#25201b;color:var(--ink);font:inherit;font-size:18px;padding:0 12px;width:100%}
 .qty input{width:80px;text-align:center}
 .presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -104,6 +106,10 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
       <p class="q">怖かったですか？</p>
       <div class="opts g5" data-q="scary"></div>
       <div class="ends"><span>1 怖くなかった</span><span>5 怖かった</span></div>
+    </div>
+    <div class="qb">
+      <label class="q" for="comment">ご感想があればご自由にどうぞ<small class="opt-tag">任意</small></label>
+      <textarea id="comment" maxlength="1000" rows="4" placeholder="ひとことでも大歓迎です。空欄のままでも大丈夫です。"></textarea>
     </div>
   </section>
 
@@ -217,7 +223,7 @@ function finish(msg, hint) {
 $('go').onclick = async () => {
   busy = true; changed(); $('go').textContent = '送信しています…';
   try {
-    const body = { ...ans, event: eventId, plan, name: $('name').value.trim(), quantity: toInt($('qty').value) || 1, amount: toInt($('amount').value) || 0 };
+    const body = { ...ans, event: eventId, plan, name: $('name').value.trim(), comment: $('comment').value.trim(), quantity: toInt($('qty').value) || 1, amount: toInt($('amount').value) || 0 };
     const res = await fetch(API + '/api/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'エラーが起きました。');
@@ -248,7 +254,7 @@ $('go').onclick = async () => {
 async function onComplete() {
   if (checkout) { checkout.destroy(); checkout = null; }
   finish(`${PLAN_NAME[plan]} ${yen(paidAmount)} のお支払いが完了しました。温かいご支援を、本当にありがとうございます。`, '領収書はご入力のメールアドレスに Stripe から届きます。');
-  fetch(API + '/api/confirm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId }) }).catch(() => {});
+  fetch(API + '/api/confirm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId, name: $('name').value.trim(), comment: $('comment').value.trim() }) }).catch(() => {});
 }
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
