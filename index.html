@@ -3,49 +3,248 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>映画試写会 お支払い</title>
 <meta name="robots" content="noindex, nofollow">
+<title>映画試写会 ご感想とご支援</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://js.stripe.com/v3/"></script>
 <style>
 :root{color-scheme:dark;--bg:#110e0c;--panel:#1c1815;--line:#3a332c;--ink:#f4eee6;--mute:#b3a898;--gold:#e0b65c;--red:#a8231c}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP","Hiragino Sans",sans-serif;overflow-x:clip}
 .test{background:#ffd54a;color:#111;text-align:center;font-weight:700;padding:8px 12px;font-size:14px}
-header{background:linear-gradient(180deg,var(--red),#5e130f 70%,var(--bg));padding:40px 20px 56px;text-align:center}
-header svg{width:72px;height:auto;margin-bottom:10px}
-h1{font-family:"Shippori Mincho",serif;font-weight:800;font-size:clamp(30px,8vw,46px);line-height:1.1;margin:0}
+header{background:linear-gradient(180deg,var(--red),#5e130f 70%,var(--bg));padding:32px 20px 48px;text-align:center}
+header svg{width:60px;height:auto;margin-bottom:6px}
+h1{font-family:"Shippori Mincho",serif;font-weight:800;font-size:clamp(28px,7vw,42px);line-height:1.15;margin:0}
 header p{margin:10px auto 0;max-width:32em;color:#f1d9cf}
-main{max-width:560px;margin:-28px auto 0;padding:0 16px 40px;display:grid;gap:14px}
-a.plan{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;min-height:44px}
-a.plan:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-a.plan.main{border:2px solid var(--gold)}
-h2{font-family:"Shippori Mincho",serif;font-size:24px;margin:0}
-.price{font-size:26px;font-weight:700;text-align:right;white-space:nowrap}
-.price small{font-size:13px;color:var(--mute);font-weight:400;margin-right:4px}
-.note{grid-column:1/-1;color:var(--mute);font-size:14px;margin:0}
-.cta{grid-column:1/-1;margin-top:10px;background:var(--gold);color:#1a140c;font-weight:700;text-align:center;border-radius:10px;padding:12px}
+main{max-width:560px;margin:-24px auto 0;padding:0 16px 48px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
+h2{font-family:"Shippori Mincho",serif;font-size:22px;margin:0 0 6px}
+.lead{color:#e6dccf;margin:0 0 16px;font-size:15px}
+.q{margin:0 0 8px;font-weight:700;font-size:16px}
+.qb+.qb{margin-top:22px;padding-top:18px;border-top:1px dashed var(--line)}
+.hint{color:var(--mute);font-size:13px;margin:0 0 10px}
+.opts{display:grid;gap:8px}
+.opts.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.opt{min-height:48px;border-radius:10px;border:1px solid var(--line);background:#25201b;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.opts.g5 .opt{font-size:20px;font-weight:700}
+.opt[aria-pressed=true]{background:var(--gold);color:#1a140c;border-color:var(--gold);font-weight:700}
+.opt:focus-visible,.plan:focus-visible,.go:focus-visible,input:focus-visible,.mini:focus-visible,.presets button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ends{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:6px}
+.plan{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;width:100%;text-align:left;background:#25201b;border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink);font:inherit;cursor:pointer;margin-bottom:10px}
+.plan[aria-pressed=true]{border:2px solid var(--gold);background:#2d261d}
+.plan b{font-family:"Shippori Mincho",serif;font-size:19px}
+.plan .p{font-size:18px;font-weight:700;text-align:right;white-space:nowrap}
+.plan small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.extra{margin:-2px 0 12px;padding:14px;border-radius:10px;background:#15120f;border:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:8px}
+.mini{width:48px;height:48px;border-radius:10px;border:1px solid var(--line);background:#25201b;color:var(--ink);font-size:22px;cursor:pointer}
+input[type=text],input[type=number]{height:48px;border-radius:10px;border:1px solid var(--line);background:#25201b;color:var(--ink);font:inherit;font-size:18px;padding:0 12px;width:100%}
+.qty input{width:80px;text-align:center}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.presets button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
+label.l{display:block;font-weight:700;margin:6px 0 4px}
+label.l small{font-weight:400;color:var(--mute);margin-left:6px}
+.go{width:100%;min-height:56px;margin-top:6px;border:0;border-radius:12px;background:var(--gold);color:#1a140c;font:inherit;font-weight:700;font-size:18px;cursor:pointer}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.need{color:var(--mute);font-size:13px;text-align:center;margin:8px 0 0;min-height:1.3em}
+.err{color:#ff9a8f;font-size:14px;margin:8px 0 0;text-align:center}
+#payBox{scroll-margin-top:12px}
+#checkout{background:#fff;border-radius:16px;overflow:hidden;min-height:120px}
+.payhead{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 10px}
+.payhead b{font-size:20px}
+.done{text-align:center;padding:36px 20px}
+.done svg{width:64px}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-
+<div class="test" id="testbar" hidden>テストモード：実際の請求は発生しません</div>
 <header>
 <svg viewBox="0 0 80 60" aria-hidden="true"><rect x="2" y="10" width="76" height="46" rx="4" fill="none" stroke="#f4eee6" stroke-width="3"/><path d="M8 2l12 8M24 2l12 8M40 2l12 8M56 2l12 8" stroke="#f4eee6" stroke-width="3"/><path d="M33 23v20l17-10z" fill="#e0b65c"/></svg>
-<h1>映画試写会</h1>
-<p>ご来場ありがとうございます。<br>お支払いの種類をお選びください。</p>
+<h1 id="film">映画試写会</h1>
+<p>本日はご来場ありがとうございました。<br>ご感想をお聞かせください（4問・タップだけで答えられます）。</p>
 </header>
-<main>
-<a class="plan" href="https://buy.stripe.com/3cI4gz5LR0ZP79B3HJf3a0f">
-<h2>鑑賞代</h2><div class="price">¥2,000</div>
-<p class="note">試写会の鑑賞代です</p><div class="cta">鑑賞代を支払う</div></a>
-<a class="plan main" href="https://buy.stripe.com/eVq28r2zFbEt0Ld1zBf3a0g">
-<h2>応援代</h2><div class="price"><small>一口</small>¥10,000</div>
-<p class="note">1〜99口まで、次の画面で口数を選べます</p><div class="cta">応援する</div></a>
-<a class="plan" href="https://buy.stripe.com/7sY28reinfUJ65xdijf3a0h">
-<h2>超応援代</h2><div class="price">金額自由</div>
-<p class="note">お気持ちの金額を次の画面でご記入ください</p><div class="cta">超応援する</div></a>
+
+<main id="form">
+  <section class="card">
+    <h2>ご感想</h2>
+    <div class="qb">
+      <p class="q">性別</p>
+      <div class="opts g3" data-q="gender">
+        <button class="opt" type="button" data-v="m" aria-pressed="false">男性</button>
+        <button class="opt" type="button" data-v="f" aria-pressed="false">女性</button>
+        <button class="opt" type="button" data-v="n" aria-pressed="false">答えたくない</button>
+      </div>
+    </div>
+    <div class="qb">
+      <p class="q">本作の満足度を教えてください</p>
+      <div class="opts g5" data-q="satisfaction"></div>
+      <div class="ends"><span>1 低い</span><span>5 高い</span></div>
+    </div>
+    <div class="qb">
+      <p class="q">映画は面白かったですか？</p>
+      <div class="opts g5" data-q="fun"></div>
+      <div class="ends"><span>1 面白くなかった</span><span>5 面白かった</span></div>
+    </div>
+    <div class="qb">
+      <p class="q">怖かったですか？</p>
+      <div class="opts g5" data-q="scary"></div>
+      <div class="ends"><span>1 怖くなかった</span><span>5 怖かった</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>ご支援について</h2>
+    <p class="lead">この作品を、もっと多くの方に届けたいと思っています。<br>もしよろしければ、お気持ちの範囲でお力添えください。ご感想をいただけるだけでも、私たちには十分な励みです。</p>
+
+    <button class="plan" type="button" data-plan="ticket" aria-pressed="false"><b>鑑賞代</b><span class="p">¥2,000</span><small>本日の試写会の鑑賞代として</small></button>
+    <button class="plan" type="button" data-plan="support" aria-pressed="false"><b>応援</b><span class="p">一口 ¥10,000</span><small>公開・宣伝を応援してくださる方へ（何口でも）</small></button>
+    <div class="extra" id="exSupport" hidden>
+      <label class="l" for="qty">口数</label>
+      <div class="qty"><button class="mini" type="button" data-step="-1" aria-label="1口減らす">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="99" value="1"><button class="mini" type="button" data-step="1" aria-label="1口増やす">＋</button><span>口 = <b id="qtyTotal">¥10,000</b></span></div>
+    </div>
+    <button class="plan" type="button" data-plan="super" aria-pressed="false"><b>超応援</b><span class="p">金額自由</span><small>金額はご自由にお決めください（1,000円から）</small></button>
+    <div class="extra" id="exSuper" hidden>
+      <label class="l" for="amount">金額（円）</label>
+      <input id="amount" type="text" inputmode="numeric" placeholder="例：30,000" autocomplete="off">
+      <div class="presets"><button type="button" data-amount="3000">3千円</button><button type="button" data-amount="30000">3万円</button><button type="button" data-amount="50000">5万円</button><button type="button" data-amount="100000">10万円</button></div>
+    </div>
+    <button class="plan" type="button" data-plan="none" aria-pressed="false"><b>気持ちで超応援</b><span class="p">ご感想のみ</span><small>お支払いはありません。ご感想をお寄せいただくことが、何よりの応援です</small></button>
+
+    <label class="l" for="name">お名前<small>任意・ニックネーム可</small></label>
+    <input id="name" type="text" autocomplete="name" maxlength="60" placeholder="未記入でも大丈夫です">
+  </section>
+
+  <button class="go" id="go" type="button" disabled>送信する</button>
+  <p class="need" id="need"></p>
+  <p class="err" id="err" hidden></p>
+
+  <!-- 決済は同じ画面のこの場所に表示 -->
+  <section class="card" id="payBox" hidden>
+    <div class="payhead"><span id="payPlan"></span><b id="payAmt"></b></div>
+    <div id="checkout"></div>
+  </section>
 </main>
-<footer>お支払いは Stripe の安全な決済画面で行われます（クレジットカード・Apple Pay など）。<br>完了画面が表示されたらお手続き完了です。</footer>
+
+<main id="thanks" hidden>
+  <section class="card done">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#e0b65c"/><path d="M19 33l9 9 17-19" fill="none" stroke="#1a140c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h2>ありがとうございました</h2>
+    <p id="doneMsg"></p>
+    <p class="hint" id="doneHint"></p>
+  </section>
+</main>
+<footer>お支払いは Stripe の安全な決済画面で行われます。</footer>
+
+<script>
+{
+const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://screening-pay-api.cinemadrive168.workers.dev';
+const $ = id => document.getElementById(id);
+const yen = n => '¥' + Number(n).toLocaleString('ja-JP');
+const toInt = s => parseInt(String(s).replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0)).replace(/[^\d]/g, ''), 10);
+const PLAN_NAME = { ticket: '鑑賞代', support: '応援', super: '超応援', none: '気持ちで超応援' };
+const ans = {}; let plan = null, stripe = null, checkout = null, sessionId = null, paidAmount = 0, busy = false;
+
+document.querySelectorAll('.opts.g5').forEach(g => {
+  g.innerHTML = [1, 2, 3, 4, 5].map(v => `<button class="opt" type="button" data-v="${v}" aria-pressed="false">${v}</button>`).join('');
+});
+document.querySelectorAll('.opts').forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (!b) return;
+  g.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', x === b));
+  ans[g.dataset.q] = b.dataset.v;
+  changed();
+}));
+
+function amountNow() {
+  if (plan === 'ticket') return 2000;
+  if (plan === 'support') return 10000 * Math.min(99, Math.max(1, toInt($('qty').value) || 1));
+  if (plan === 'super') { const a = toInt($('amount').value); return a >= 1000 && a <= 1000000 ? a : 0; }
+  return 0;
+}
+
+// 内容が変わったら、表示中の決済画面は閉じて作り直す
+function changed() {
+  if (checkout) { checkout.destroy(); checkout = null; $('payBox').hidden = true; }
+  $('err').hidden = true;
+  const missing = 4 - Object.keys(ans).length;
+  const a = amountNow();
+  $('qtyTotal').textContent = yen(10000 * Math.min(99, Math.max(1, toInt($('qty').value) || 1)));
+  let need = '';
+  if (missing) need = `ご感想があと${missing}問です`;
+  else if (!plan) need = 'ご支援についてお選びください（「気持ちで超応援」ならお支払いなしです）';
+  else if (plan === 'super' && !a) need = '金額をご記入ください（1,000円〜1,000,000円）';
+  $('need').textContent = need;
+  $('go').disabled = !!need || busy;
+  $('go').textContent = plan === 'none' || !plan ? '送信する' : `${yen(a || 0)} のお支払いへ`;
+}
+
+document.querySelectorAll('.plan').forEach(b => b.onclick = () => {
+  plan = b.dataset.plan;
+  document.querySelectorAll('.plan').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('exSupport').hidden = plan !== 'support';
+  $('exSuper').hidden = plan !== 'super';
+  changed();
+});
+document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
+  $('qty').value = Math.min(99, Math.max(1, (toInt($('qty').value) || 1) + +b.dataset.step)); changed();
+});
+document.querySelectorAll('[data-amount]').forEach(b => b.onclick = () => { $('amount').value = Number(b.dataset.amount).toLocaleString('ja-JP'); changed(); });
+$('amount').addEventListener('blur', () => { const v = toInt($('amount').value); $('amount').value = v ? v.toLocaleString('ja-JP') : ''; changed(); });
+['qty', 'amount'].forEach(id => $(id).addEventListener('input', changed));
+$('name').addEventListener('change', changed);
+
+function finish(msg, hint) {
+  $('doneMsg').textContent = msg; $('doneHint').textContent = hint;
+  $('form').hidden = true; $('thanks').hidden = false;
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$('go').onclick = async () => {
+  busy = true; changed(); $('go').textContent = '送信しています…';
+  try {
+    const body = { ...ans, plan, name: $('name').value.trim(), quantity: toInt($('qty').value) || 1, amount: toInt($('amount').value) || 0 };
+    const res = await fetch(API + '/api/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'エラーが起きました。');
+    if (plan === 'none') return finish('気持ちで超応援、ありがとうございます！ご感想をたしかに受け取りました。', 'いただいた声を、今後の作品づくりに活かしてまいります。');
+
+    if (!stripe) {
+      const cfg = await fetch(API + '/api/config').then(r => r.json());
+      stripe = Stripe(cfg.publishableKey);
+    }
+    sessionId = data.sessionId; paidAmount = amountNow();
+    $('payPlan').textContent = PLAN_NAME[plan] + (plan === 'support' ? ` ×${body.quantity}口` : '');
+    $('payAmt').textContent = yen(paidAmount);
+    $('payBox').hidden = false;
+    checkout = await stripe.initEmbeddedCheckout({ fetchClientSecret: async () => data.clientSecret, onComplete });
+    checkout.mount('#checkout');
+    $('payBox').scrollIntoView({ behavior: 'smooth' });
+    $('need').textContent = '内容を変えると、お支払い欄は作り直されます';
+  } catch (e) {
+    $('err').textContent = e.message || 'エラーが起きました。少し待ってからお試しください。';
+    $('err').hidden = false;
+  } finally {
+    busy = false;
+    $('go').disabled = !!checkout || $('go').disabled;
+    if (!checkout) changed(); else $('go').textContent = 'お支払いは下の欄からどうぞ';
+  }
+};
+
+async function onComplete() {
+  if (checkout) { checkout.destroy(); checkout = null; }
+  finish(`${PLAN_NAME[plan]} ${yen(paidAmount)} のお支払いが完了しました。温かいご支援を、本当にありがとうございます。`, '領収書はご入力のメールアドレスに Stripe から届きます。');
+  fetch(API + '/api/confirm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId }) }).catch(() => {});
+}
+
+fetch(API + '/api/config').then(r => r.json()).then(c => {
+  if (c.film) { $('film').textContent = c.film; document.title = `${c.film} ご感想とご支援`; }
+  $('testbar').hidden = !String(c.publishableKey).startsWith('pk_test');
+}).catch(() => {});
+changed();
+}
+</script>
 </body>
 </html>
