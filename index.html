@@ -20,6 +20,7 @@ header p{margin:10px auto 0;max-width:32em;color:#f1d9cf}
 main{max-width:560px;margin:-24px auto 0;padding:0 16px 48px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
 h2{font-family:"Shippori Mincho",serif;font-size:22px;margin:0 0 6px}
+.anon{margin:10px auto 0;font-size:13px;color:#f1d9cf;opacity:.9}.anon b{color:#fff}
 .lead{color:#e6dccf;margin:0 0 16px;font-size:15px}
 .q{margin:0 0 8px;font-weight:700;font-size:16px}
 .qb+.qb{margin-top:22px;padding-top:18px;border-top:1px dashed var(--line)}
@@ -72,6 +73,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
 <p class="evsub" id="evsub"></p>
 <h1 id="film">ご感想とご支援</h1>
 <p>本日はご来場ありがとうございました。<br>ご感想をお聞かせください（4問・タップだけで答えられます）。</p>
+<p class="anon">ご感想は<b>匿名</b>で集計します。お名前やご支援の有無とは結びつけません。</p>
 </header>
 
 <main id="closed" hidden>
@@ -131,8 +133,11 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 32px}
     </div>
     <button class="plan" type="button" data-plan="none" aria-pressed="false"><b>気持ちで超応援</b><span class="p">ご感想のみ</span><small>お支払いはありません。ご感想をお寄せいただくことが、何よりの応援です</small></button>
 
-    <label class="l" for="name">お名前<small>任意・ニックネーム可</small></label>
-    <input id="name" type="text" autocomplete="name" maxlength="60" placeholder="未記入でも大丈夫です">
+    <div id="nameBox" hidden>
+      <label class="l" for="name">お礼のご連絡用のお名前<small>任意・ニックネーム可</small></label>
+      <input id="name" type="text" autocomplete="name" maxlength="60" placeholder="未記入でも大丈夫です">
+      <p class="hint">ご支援いただいた方へのお礼にだけ使います。ご感想とは結びつけません。</p>
+    </div>
   </section>
 
   <button class="go" id="go" type="button" disabled>送信する</button>
@@ -163,7 +168,7 @@ const $ = id => document.getElementById(id);
 const yen = n => '¥' + Number(n).toLocaleString('ja-JP');
 const toInt = s => parseInt(String(s).replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0)).replace(/[^\d]/g, ''), 10);
 const PLAN_NAME = { ticket: '鑑賞代', support: '応援', super: '超応援', none: '気持ちで超応援' };
-const ans = {}; let eventId = null, events = [], plan = null, stripe = null, checkout = null, sessionId = null, paidAmount = 0, busy = false;
+const ans = {}; let answerId = null, eventId = null, events = [], plan = null, stripe = null, checkout = null, sessionId = null, paidAmount = 0, busy = false;
 
 document.querySelectorAll('.opts.g5').forEach(g => {
   g.innerHTML = [1, 2, 3, 4, 5].map(v => `<button class="opt" type="button" data-v="${v}" aria-pressed="false">${v}</button>`).join('');
@@ -204,6 +209,7 @@ document.querySelectorAll('.plan').forEach(b => b.onclick = () => {
   document.querySelectorAll('.plan').forEach(x => x.setAttribute('aria-pressed', x === b));
   $('exSupport').hidden = plan !== 'support';
   $('exSuper').hidden = plan !== 'super';
+  $('nameBox').hidden = !plan || plan === 'none';
   changed();
 });
 document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
@@ -212,7 +218,6 @@ document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
 document.querySelectorAll('[data-amount]').forEach(b => b.onclick = () => { $('amount').value = Number(b.dataset.amount).toLocaleString('ja-JP'); changed(); });
 $('amount').addEventListener('blur', () => { const v = toInt($('amount').value); $('amount').value = v ? v.toLocaleString('ja-JP') : ''; changed(); });
 ['qty', 'amount'].forEach(id => $(id).addEventListener('input', changed));
-$('name').addEventListener('change', changed);
 
 function finish(msg, hint) {
   $('doneMsg').textContent = msg; $('doneHint').textContent = hint;
@@ -223,10 +228,11 @@ function finish(msg, hint) {
 $('go').onclick = async () => {
   busy = true; changed(); $('go').textContent = '送信しています…';
   try {
-    const body = { ...ans, event: eventId, plan, name: $('name').value.trim(), comment: $('comment').value.trim(), quantity: toInt($('qty').value) || 1, amount: toInt($('amount').value) || 0 };
+    const body = { ...ans, event: eventId, plan, answerId, prevSession: sessionId, name: plan === 'none' ? '' : $('name').value.trim(), comment: $('comment').value.trim(), quantity: toInt($('qty').value) || 1, amount: toInt($('amount').value) || 0 };
     const res = await fetch(API + '/api/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'エラーが起きました。');
+    answerId = data.answerId || answerId;
     if (plan === 'none') return finish('気持ちで超応援、ありがとうございます！ご感想をたしかに受け取りました。', 'いただいた声を、今後の作品づくりに活かしてまいります。');
 
     if (!stripe) {
@@ -254,7 +260,8 @@ $('go').onclick = async () => {
 async function onComplete() {
   if (checkout) { checkout.destroy(); checkout = null; }
   finish(`${PLAN_NAME[plan]} ${yen(paidAmount)} のお支払いが完了しました。温かいご支援を、本当にありがとうございます。`, '領収書はご入力のメールアドレスに Stripe から届きます。');
-  fetch(API + '/api/confirm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId, name: $('name').value.trim(), comment: $('comment').value.trim() }) }).catch(() => {});
+  fetch(API + '/api/confirm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId, name: $('name').value.trim() }) }).catch(() => {});
+  if (answerId) fetch(API + '/api/comment', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answerId, comment: $('comment').value.trim() }) }).catch(() => {});
 }
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
